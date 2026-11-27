@@ -100,3 +100,13 @@ def test_set_target(tmp_path, monkeypatch):
         with db.connect() as con:
             assert con.execute("SELECT target_price FROM product").fetchone()[0] is None
         assert c.post(f"/products/{pid}/target", data={"target": "abc"}).status_code == 422
+
+
+def test_bought_alerts_only_below_price_paid(tmp_path, monkeypatch):
+    pid, a, _ = setup(tmp_path, monkeypatch, target=2000)
+    with db.connect() as con:
+        con.execute("UPDATE product SET bought_price = 950, bought_shop = 'bol.com' WHERE id = ?", (pid,))
+    assert check(pid, a, 1000) is None
+    assert check(pid, a, 990) is None  # a new low, but not below the price paid
+    assert "below the € 9,50 you paid at bol.com" in check(pid, a, 940)
+    assert check(pid, a, 940) is None

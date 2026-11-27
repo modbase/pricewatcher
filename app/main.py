@@ -64,11 +64,11 @@ def overview(request: Request, checking: bool = False):
         for l in con.execute("SELECT * FROM listing"):
             by_product[l["product_id"]].append(l)
 
-    rows, archived = [], []
+    rows, bought, archived = [], [], []
     for p in products:
         listings = by_product[p["id"]]
         r = pricing.ranked(listings)
-        (archived if p["archived_at"] else rows).append({
+        (archived if p["archived_at"] else bought if p["bought_price"] is not None else rows).append({
             "product": p,
             "best": r[0] if r else None,
             "best_total": pricing.total(r[0]) if r else None,
@@ -94,7 +94,7 @@ def overview(request: Request, checking: bool = False):
     rows.sort(key=group_key)  # stable: keeps the sort within a Group
     groups = [(g, list(rs)) for g, rs in groupby(rows, key=lambda r: r["product"]["grp"])]
     return templates.TemplateResponse(request, "overview.html", {
-        "rows": rows, "groups": groups, "archived": archived, "checking": checking, "sort": sort, "sorts": settings.SORTS,
+        "rows": rows, "groups": groups, "bought": bought, "archived": archived, "checking": checking, "sort": sort, "sorts": settings.SORTS,
     })
 
 
@@ -403,6 +403,24 @@ def set_target(product_id: int, target: Annotated[str, Form()] = ""):
     with db.connect() as con:
         get_product(con, product_id)
         con.execute("UPDATE product SET target_price = ? WHERE id = ?", (cents, product_id))
+    return RedirectResponse(f"/products/{product_id}", status_code=303)
+
+
+@app.post("/products/{product_id}/bought")
+def set_bought(product_id: int, price: Annotated[str, Form()] = "", shop: Annotated[str, Form()] = ""):
+    """Marks a Product Bought at a price and Shop; an empty price unmarks it."""
+    cents = to_cents(price) if price.strip() else None
+    if price.strip() and not cents:
+        raise HTTPException(422, "Not a price")
+    if cents and not shop.strip():
+        raise HTTPException(422, "Shop is required")
+    with db.connect() as con:
+        get_product(con, product_id)
+        # last_alert_price resets: the price paid is a new threshold, an earlier alert must not mute it
+        con.execute(
+            "UPDATE product SET bought_price = ?, bought_shop = ?, last_alert_price = NULL WHERE id = ?",
+            (cents, shop.strip() if cents else None, product_id),
+        )
     return RedirectResponse(f"/products/{product_id}", status_code=303)
 
 

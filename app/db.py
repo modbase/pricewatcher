@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS product (
     position         INTEGER,  -- manual order on the overview; NULL sorts last
     grp              TEXT,     -- Group on the overview; NULL means ungrouped
     archived_at      TEXT,     -- set when Archived: hidden from the overview and not checked
+    bought_price     INTEGER,  -- set when Bought: the price paid; alerts then fire below it
+    bought_shop      TEXT,
     created_at       TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS listing (
@@ -80,7 +82,8 @@ def init():
     with connect() as con:
         con.executescript(SCHEMA)
         cols = {c["name"] for c in con.execute("PRAGMA table_info(product)")}
-        for col, type_ in [("position", "INTEGER"), ("grp", "TEXT"), ("archived_at", "TEXT")]:  # databases made before these columns
+        for col, type_ in [("position", "INTEGER"), ("grp", "TEXT"), ("archived_at", "TEXT"),
+                          ("bought_price", "INTEGER"), ("bought_shop", "TEXT")]:  # databases made before these columns
             if col not in cols:
                 con.execute(f"ALTER TABLE product ADD COLUMN {col} {type_}")
         settings.load(con)

@@ -1,4 +1,4 @@
-"""Telegram alerts on the Cheapest price: below Target Price or a new all-time low, see PLAN.md."""
+"""Telegram alerts on the Cheapest price: below Target Price (or the price paid) or a new all-time low, see PLAN.md."""
 import json
 import logging
 import os
@@ -27,15 +27,20 @@ def evaluate(con, product_id: int, check_id: int) -> str | None:
     ).fetchone()
     if low is None:  # the Product's first successful check
         return None
-    below_target = p["target_price"] is not None and price < p["target_price"]
+    bought = p["bought_price"] is not None  # a Bought Product alerts only below the price paid
+    target = p["bought_price"] if bought else p["target_price"]
+    below_target = target is not None and price < target
     s = settings.current
-    new_low = s["low_alerts"] and price < low and (low - price) * 100 >= s["low_min_drop_pct"] * low
+    new_low = not bought and s["low_alerts"] and price < low and (low - price) * 100 >= s["low_min_drop_pct"] * low
     if not (below_target or new_low):
         return None
     if p["last_alert_price"] is not None and price >= p["last_alert_price"]:
         return None  # already alerted at this price or lower
     con.execute("UPDATE product SET last_alert_price = ? WHERE id = ?", (price, product_id))
-    reason = f"below target {pricing.eur(p['target_price'])}" if below_target else "new all-time low"
+    if bought:
+        reason = f"below the {pricing.eur(target)} you paid at {p['bought_shop']}"
+    else:
+        reason = f"below target {pricing.eur(target)}" if below_target else "new all-time low"
     return f"{p['name']}: {pricing.eur(price)} at {best['shop']} ({reason})\n{best['url']}"
 
 
