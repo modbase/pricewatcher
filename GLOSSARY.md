@@ -20,6 +20,9 @@ An optional label on a Product (e.g. the person you're watching it for). The ove
 **Archived Product**
 A Product the user put away without deleting it. It leaves the overview (and its total) for a collapsed Archived list at the bottom, and its Listings are no longer checked, so it sends no alerts. Its Listings and price history stay; unarchiving brings it back where it was. Deleting a Product instead removes it and its history for good.
 
+**Bought Product**
+A Product the user already bought, with the price paid and the Shop. It leaves the Groups (and the overview total) for a Bought section that shows the Shop and price paid instead of the Cheapest Shop. Its Listings are still checked: an alert fires when the Cheapest Shop's price falls below the price paid (no Target Price or All-time Low alerts). Clearing the price paid brings it back.
+
 **Cheapest Shop**
 The Shop whose in-stock, non-stale Listing has the lowest price (including shipping when known) for a Product.
 

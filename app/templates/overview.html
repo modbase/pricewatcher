@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-{% if not rows %}
+{% if not rows and not bought %}
 <p class="text-slate-500">{{ "No products to watch: all of them are archived." if archived else "No products yet." }}</p>
 {% else %}
 <div class="mb-3 flex items-center justify-end gap-2">
@@ -159,6 +159,38 @@
   </span>
   <span class="text-lg font-semibold tabular-nums">{{ priced|sum(attribute="best_total")|eur }}</span>
 </div>
+{% endif %}
+{% if bought %}
+<details open id="bought" class="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">
+  <summary class="flex cursor-pointer items-center gap-1 rounded-lg py-1 pr-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+    <span class="flex-1 font-semibold">Bought <span class="text-sm font-normal text-slate-500">{{ bought|length }} product{{ "s" if bought|length != 1 }}</span></span>
+    <span class="text-sm tabular-nums text-slate-500">{{ bought|map(attribute="product")|sum(attribute="bought_price")|eur }} paid</span>
+  </summary>
+  <ul class="mt-2 space-y-3">
+    {% for r in bought %}
+    <li>
+      <a href="/products/{{ r.product.id }}"
+         class="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-600">
+        {% if r.product.image_url %}
+        <img src="{{ r.product.image_url }}" alt="" class="size-14 shrink-0 rounded-lg bg-white object-contain">
+        {% else %}
+        <div class="size-14 shrink-0 rounded-lg bg-slate-100 dark:bg-slate-800"></div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <div class="truncate font-medium">{{ r.product.name }}</div>
+          <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            <span class="rounded-full bg-sky-100 px-2 py-0.5 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">bought at {{ r.product.bought_shop }}</span>
+            {% if r.best and r.best_total < r.product.bought_price %}
+            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">now {{ r.best_total|eur }} at {{ r.best.shop }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="shrink-0 text-lg font-semibold tabular-nums">{{ r.product.bought_price|eur }}</div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
 {% endif %}
 {% if archived %}
 <details id="archived" class="mt-8 border-t border-slate-200 pt-4 dark:border-slate-800">

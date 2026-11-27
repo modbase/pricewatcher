@@ -191,3 +191,21 @@ def test_delete_asks_in_a_dialog(tmp_path, monkeypatch):
         assert 'id="remove-dialog"' in page and 'data-action="/products/1/listings/' in page
         c.post("/products/1/delete")
         assert c.get("/products/1").status_code == 404
+
+
+def test_bought(tmp_path, monkeypatch):
+    monkeypatch.setenv("PRICEWATCHER_DB", str(tmp_path / "test.db"))
+    seed.seed()
+    with TestClient(app) as c:
+        assert 'id="bought"' not in c.get("/").text
+        assert c.post("/products/1/bought", data={"price": "12,50"}).status_code == 422  # no shop
+        r = c.post("/products/1/bought", data={"price": "12,50", "shop": "bol.com"}, follow_redirects=False)
+        assert r.headers["location"] == "/products/1"
+        page = c.get("/").text
+        assert 'data-id="1"' not in page and 'id="bought"' in page
+        assert "bought at bol.com" in page and "€ 12,50" in page
+        with db.connect() as con:
+            from app import scheduler
+            assert any(l["product_id"] == 1 for l in scheduler.due(con))  # still checked, for the alert
+        c.post("/products/1/bought", data={"price": ""})
+        assert 'data-id="1"' in c.get("/").text and 'id="bought"' not in c.get("/").text

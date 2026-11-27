@@ -33,6 +33,18 @@
              class="rounded-lg border border-slate-300 bg-transparent px-2 py-1 tabular-nums dark:border-slate-700">
       <button class="rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">Save</button>
     </form>
+    <form method="post" action="/products/{{ product.id }}/bought" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <label for="bought-price" class="text-slate-500">Bought for €</label>
+      <input id="bought-price" name="price" inputmode="decimal" placeholder="not bought" size="8"
+             value="{{ (product.bought_price|eur)[2:] if product.bought_price is not none else '' }}"
+             class="rounded-lg border border-slate-300 bg-transparent px-2 py-1 tabular-nums dark:border-slate-700">
+      <label for="bought-shop" class="text-slate-500">at</label>
+      <input id="bought-shop" name="shop" list="bought-shops" placeholder="shop" size="14" value="{{ product.bought_shop or '' }}"
+             class="rounded-lg border border-slate-300 bg-transparent px-2 py-1 dark:border-slate-700">
+      <datalist id="bought-shops">{% for l in listings %}<option value="{{ l.shop }}">{% endfor %}</datalist>
+      <button class="rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+              title="Moves it to Bought on the overview; you still get an alert when it gets cheaper than you paid. Clear the price to undo.">Save</button>
+    </form>
   </div>
   <div class="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
     {% if listings and not product.archived_at %}
